@@ -263,16 +263,31 @@
       });
     });
 
-    let newWorker;
+        let newWorker;
+    const updateBanner = document.getElementById('update-banner');
+
+    function showUpdateBar(worker) {
+      newWorker = worker;
+      updateBanner.classList.add('show');
+    }
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').then(reg => {
+        // 1. Если обновление уже скачалось и ждет нажатия — сразу показываем кнопку
+        if (reg.waiting) {
+          showUpdateBar(reg.waiting);
+          return;
+        }
+
+        // 2. Принудительно проверяем сервер при входе
         reg.update().catch(() => {});
 
+        // 3. Если обновление начало скачиваться прямо сейчас
         reg.addEventListener('updatefound', () => {
-          newWorker = reg.installing;
-          newWorker.addEventListener('statechange', () => {
-            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              document.getElementById('update-banner').classList.add('show');
+          const installingWorker = reg.installing;
+          installingWorker.addEventListener('statechange', () => {
+            if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateBar(installingWorker);
             }
           });
         });
@@ -292,6 +307,3 @@
         newWorker.postMessage({ action: 'skipWaiting' });
       }
     });
-  </script>
-</body>
-</html>
