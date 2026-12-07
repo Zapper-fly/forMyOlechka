@@ -215,11 +215,10 @@
       }, 650);
     });
 
-    // Сетка 13x13, четные размеры клеток без дробных пикселей
     const TILE_COUNT = 13;
     const maxSize = Math.min(window.innerWidth - 40, window.innerHeight - 180, 364);
     let tileSize = Math.floor(maxSize / TILE_COUNT);
-    if (tileSize % 2 !== 0) tileSize -= 1; // Делаем размер клетки четным для идеального центра
+    if (tileSize % 2 !== 0) tileSize -= 1;
     const boardSize = tileSize * TILE_COUNT;
 
     canvas.width = boardSize;
@@ -231,7 +230,6 @@
     let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
     bestVal.innerText = bestScore;
 
-    // Спокойная плавная скорость (260 мс на клетку)
     const STEP_INTERVAL = 260;
 
     let snake = [];
@@ -324,7 +322,6 @@
     function loop(now) {
       if (!isStarted || isGameOver) return;
 
-      // Ограничиваем дельту кадра до 50 мс, чтобы при микрофризе не было рывков
       const dt = Math.min(now - lastFrameTime, 50);
       lastFrameTime = now;
       stepTimer += dt;
@@ -358,7 +355,6 @@
     function draw(progress) {
       ctx.clearRect(0, 0, boardSize, boardSize);
 
-      // Сетка строго по границам клеток
       ctx.strokeStyle = 'rgba(244, 63, 94, 0.12)';
       ctx.lineWidth = 1;
       for (let i = 1; i < TILE_COUNT; i++) {
@@ -374,7 +370,6 @@
         ctx.stroke();
       }
 
-      // Векторное сердечко строго по центру клетки (food.x, food.y)
       const cx = food.x * tileSize + tileSize / 2;
       const cy = food.y * tileSize + tileSize / 2;
       const hs = tileSize * 0.34;
@@ -386,7 +381,6 @@
       ctx.bezierCurveTo(cx + hs * 0.65, cy - hs * 1.15, cx + hs * 1.3, cy - hs * 0.1, cx, cy + hs * 0.85);
       ctx.fill();
 
-      // Плавная отрисовка змейки
       const pad = 2;
       const size = tileSize - pad * 2;
       const radius = Math.min(7, size / 3);
