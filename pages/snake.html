@@ -359,14 +359,20 @@
         ctx.stroke();
       }
 
-      ctx.font = `${Math.floor(tileSize * 0.72)}px sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(
-        '❤️',
-        food.x * tileSize + tileSize / 2,
-        food.y * tileSize + tileSize / 2 + 1
-      );
+            // Векторное сердечко строго по центру клетки (работает идеально на любом экране iPhone)
+      const cx = food.x * tileSize + tileSize / 2;
+      const cy = food.y * tileSize + tileSize / 2;
+      const hs = tileSize * 0.34;
+
+      ctx.save();
+      ctx.fillStyle = '#e11d48';
+      ctx.beginPath();
+      ctx.moveTo(cx, cy + hs * 0.85);
+      ctx.bezierCurveTo(cx - hs * 1.3, cy - hs * 0.1, cx - hs * 0.65, cy - hs * 1.15, cx, cy - hs * 0.35);
+      ctx.bezierCurveTo(cx + hs * 0.65, cy - hs * 1.15, cx + hs * 1.3, cy - hs * 0.1, cx, cy + hs * 0.85);
+      ctx.fill();
+      ctx.restore();
+
 
       // Плавная интерполяция каждого сегмента змейки на 60-120 FPS
       snake.forEach((part, index) => {
