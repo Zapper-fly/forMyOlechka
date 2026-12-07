@@ -217,7 +217,7 @@
     <button id="update-btn">Обновить</button>
   </div>
 
-  <script>
+    <script>
     const menuWrapper = document.getElementById('menuWrapper');
 
     function animateMenuEnter() {
@@ -263,36 +263,38 @@
       });
     });
 
-        let newWorker;
+    // Логика ручного обновления по кнопке снизу
+    let waitingWorker = null;
     const updateBanner = document.getElementById('update-banner');
+    const updateBtn = document.getElementById('update-btn');
 
-    function showUpdateBar(worker) {
-      newWorker = worker;
+    function showUpdateBanner(worker) {
+      waitingWorker = worker;
       updateBanner.classList.add('show');
     }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').then(reg => {
-        // 1. Если обновление уже скачалось и ждет нажатия — сразу показываем кнопку
+        // Если новая версия уже скачана и ждет подтверждения
         if (reg.waiting) {
-          showUpdateBar(reg.waiting);
-          return;
+          showUpdateBanner(reg.waiting);
         }
 
-        // 2. Принудительно проверяем сервер при входе
+        // Проверяем наличие обновлений на GitHub
         reg.update().catch(() => {});
 
-        // 3. Если обновление начало скачиваться прямо сейчас
+        // Если обновление скачалось прямо во время работы приложения
         reg.addEventListener('updatefound', () => {
-          const installingWorker = reg.installing;
-          installingWorker.addEventListener('statechange', () => {
-            if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
-              showUpdateBar(installingWorker);
+          const newWorker = reg.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              showUpdateBanner(newWorker);
             }
           });
         });
       }).catch(() => {});
 
+      // Перезагружаем страницу ТОЛЬКО после того, как нажали кнопку и новый воркер активировался
       let refreshing = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!refreshing) {
@@ -302,8 +304,12 @@
       });
     }
 
-    document.getElementById('update-btn').addEventListener('click', () => {
-      if (newWorker) {
-        newWorker.postMessage({ action: 'skipWaiting' });
+    updateBtn.addEventListener('click', () => {
+      if (waitingWorker) {
+        updateBtn.innerText = 'Обновляю...';
+        waitingWorker.postMessage({ action: 'skipWaiting' });
       }
     });
+  </script>
+</body>
+</html>

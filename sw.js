@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v6';
+const CACHE_NAME = 'love-app-v15';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -11,6 +11,7 @@ const ASSETS_TO_CACHE = [
   './img/heart.png'
 ];
 
+// Скачиваем новую версию в фоновый кэш, но НЕ применяем её без нажатия кнопки
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(cache => {
@@ -19,6 +20,7 @@ self.addEventListener('install', event => {
   );
 });
 
+// Удаляем старый кэш только ПОСЛЕ того, как пользователь нажал «Обновить»
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys().then(keys => {
@@ -27,10 +29,13 @@ self.addEventListener('activate', event => {
       );
     })
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', event => {
+  if (event.request.url.includes('firebasedatabase.app')) {
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then(cachedResponse => {
       if (cachedResponse) {
@@ -49,6 +54,7 @@ self.addEventListener('fetch', event => {
   );
 });
 
+// Активируем новую версию строго по сигналу от кнопки «Обновить»
 self.addEventListener('message', event => {
   if (event.data && event.data.action === 'skipWaiting') {
     self.skipWaiting();

@@ -68,8 +68,6 @@
       z-index: 50;
       text-decoration: none;
       background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
       border: 1.5px solid #ffffff;
       border-radius: 16px;
       padding: 8px 14px;
@@ -87,9 +85,7 @@
       display: flex;
       gap: 16px;
       margin-bottom: 14px;
-      background: rgba(255, 255, 255, 0.8);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.85);
       border: 2px solid #ffffff;
       padding: 10px 22px;
       border-radius: 20px;
@@ -105,7 +101,7 @@
       overflow: hidden;
       border: 4px solid #ffffff;
       box-shadow: 0 15px 35px rgba(184, 29, 72, 0.25);
-      background: rgba(255, 255, 255, 0.65);
+      background: rgba(255, 255, 255, 0.72);
       line-height: 0;
     }
 
@@ -116,9 +112,7 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(255, 255, 255, 0.85);
-      backdrop-filter: blur(5px);
-      -webkit-backdrop-filter: blur(5px);
+      background: rgba(255, 255, 255, 0.88);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -126,7 +120,7 @@
       gap: 14px;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.25s ease;
       padding: 20px;
       text-align: center;
       line-height: normal;
@@ -192,7 +186,7 @@
     </div>
   </div>
 
-    <script>
+  <script>
     const pageWrapper = document.getElementById('pageWrapper');
     const backBtn = document.getElementById('backBtn');
     const canvas = document.getElementById('gameCanvas');
@@ -221,25 +215,24 @@
       }, 650);
     });
 
+    // Сетка 13x13, четные размеры клеток без дробных пикселей
     const TILE_COUNT = 13;
-    const maxSize = Math.min(window.innerWidth - 40, window.innerHeight - 180, 360);
-    const tileSize = Math.floor(maxSize / TILE_COUNT);
+    const maxSize = Math.min(window.innerWidth - 40, window.innerHeight - 180, 364);
+    let tileSize = Math.floor(maxSize / TILE_COUNT);
+    if (tileSize % 2 !== 0) tileSize -= 1; // Делаем размер клетки четным для идеального центра
     const boardSize = tileSize * TILE_COUNT;
 
-    // Учет плотности пикселей экрана (Retina на iPhone) для максимальной четкости
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = boardSize * dpr;
-    canvas.height = boardSize * dpr;
+    canvas.width = boardSize;
+    canvas.height = boardSize;
     canvas.style.width = boardSize + 'px';
     canvas.style.height = boardSize + 'px';
-    ctx.scale(dpr, dpr);
 
     const BEST_KEY = 'dima_love_snake_best';
     let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
     bestVal.innerText = bestScore;
 
-    // Скорость помедленнее: 270 мс на одну клетку
-    const STEP_INTERVAL = 270;
+    // Спокойная плавная скорость (260 мс на клетку)
+    const STEP_INTERVAL = 260;
 
     let snake = [];
     let prevSnake = [];
@@ -251,7 +244,8 @@
     let score = 0;
     let isGameOver = false;
     let isStarted = false;
-    let lastStepTime = 0;
+    let stepTimer = 0;
+    let lastFrameTime = 0;
 
     function prepareBoard() {
       snake = [
@@ -259,12 +253,13 @@
         { x: 3, y: 6 },
         { x: 2, y: 6 }
       ];
-      prevSnake = snake.map(p => ({ ...p }));
+      prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
       dx = 1;
       dy = 0;
       nextDx = 1;
       nextDy = 0;
       score = 0;
+      stepTimer = 0;
       isGameOver = false;
       scoreVal.innerText = score;
       spawnFood();
@@ -276,14 +271,14 @@
       startOverlay.classList.remove('show');
       gameOverOverlay.classList.remove('show');
       prepareBoard();
-      lastStepTime = performance.now();
+      lastFrameTime = performance.now();
       requestAnimationFrame(loop);
     }
 
     function spawnFood() {
       while (true) {
-        const fx = Math.floor(Math.random() * (TILE_COUNT - 2)) + 1;
-        const fy = Math.floor(Math.random() * (TILE_COUNT - 2)) + 1;
+        const fx = Math.floor(Math.random() * TILE_COUNT);
+        const fy = Math.floor(Math.random() * TILE_COUNT);
         const onSnake = snake.some(part => part.x === fx && part.y === fy);
         if (!onSnake) {
           food = { x: fx, y: fy };
@@ -293,7 +288,7 @@
     }
 
     function step() {
-      prevSnake = snake.map(p => ({ ...p }));
+      prevSnake = snake.map(p => ({ x: p.x, y: p.y }));
       dx = nextDx;
       dy = nextDy;
 
@@ -329,25 +324,45 @@
     function loop(now) {
       if (!isStarted || isGameOver) return;
 
-      const elapsed = now - lastStepTime;
-      if (elapsed >= STEP_INTERVAL) {
+      // Ограничиваем дельту кадра до 50 мс, чтобы при микрофризе не было рывков
+      const dt = Math.min(now - lastFrameTime, 50);
+      lastFrameTime = now;
+      stepTimer += dt;
+
+      if (stepTimer >= STEP_INTERVAL) {
+        stepTimer -= STEP_INTERVAL;
         step();
         if (isGameOver) return;
-        lastStepTime = now - (elapsed % STEP_INTERVAL);
       }
 
-      const progress = Math.min((now - lastStepTime) / STEP_INTERVAL, 1);
+      const progress = Math.min(stepTimer / STEP_INTERVAL, 1);
       draw(progress);
       requestAnimationFrame(loop);
+    }
+
+    function drawRoundedBox(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+      ctx.fill();
     }
 
     function draw(progress) {
       ctx.clearRect(0, 0, boardSize, boardSize);
 
-      ctx.strokeStyle = 'rgba(244, 63, 94, 0.1)';
+      // Сетка строго по границам клеток
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.12)';
       ctx.lineWidth = 1;
       for (let i = 1; i < TILE_COUNT; i++) {
-        const pos = Math.round(i * tileSize) + 0.5;
+        const pos = i * tileSize + 0.5;
         ctx.beginPath();
         ctx.moveTo(pos, 0);
         ctx.lineTo(pos, boardSize);
@@ -359,39 +374,38 @@
         ctx.stroke();
       }
 
-            // Векторное сердечко строго по центру клетки (работает идеально на любом экране iPhone)
+      // Векторное сердечко строго по центру клетки (food.x, food.y)
       const cx = food.x * tileSize + tileSize / 2;
       const cy = food.y * tileSize + tileSize / 2;
       const hs = tileSize * 0.34;
 
-      ctx.save();
       ctx.fillStyle = '#e11d48';
       ctx.beginPath();
       ctx.moveTo(cx, cy + hs * 0.85);
       ctx.bezierCurveTo(cx - hs * 1.3, cy - hs * 0.1, cx - hs * 0.65, cy - hs * 1.15, cx, cy - hs * 0.35);
       ctx.bezierCurveTo(cx + hs * 0.65, cy - hs * 1.15, cx + hs * 1.3, cy - hs * 0.1, cx, cy + hs * 0.85);
       ctx.fill();
-      ctx.restore();
 
+      // Плавная отрисовка змейки
+      const pad = 2;
+      const size = tileSize - pad * 2;
+      const radius = Math.min(7, size / 3);
 
-      // Плавная интерполяция каждого сегмента змейки на 60-120 FPS
-      snake.forEach((part, index) => {
-        const prev = prevSnake[index] || part;
+      for (let i = snake.length - 1; i >= 0; i--) {
+        const part = snake[i];
+        const prev = prevSnake[i] || part;
         const interpX = prev.x + (part.x - prev.x) * progress;
         const interpY = prev.y + (part.y - prev.y) * progress;
 
-        ctx.fillStyle = index === 0 ? '#be123c' : '#f43f5e';
-        const pad = 2;
-        const r = 8;
-        const x = interpX * tileSize + pad;
-        const y = interpY * tileSize + pad;
-        const w = tileSize - pad * 2;
-        const h = tileSize - pad * 2;
-
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, r);
-        ctx.fill();
-      });
+        ctx.fillStyle = i === 0 ? '#be123c' : '#f43f5e';
+        drawRoundedBox(
+          interpX * tileSize + pad,
+          interpY * tileSize + pad,
+          size,
+          size,
+          radius
+        );
+      }
     }
 
     function endGame() {
@@ -461,7 +475,7 @@
       const diffX = e.changedTouches[0].clientX - touchStartX;
       const diffY = e.changedTouches[0].clientY - touchStartY;
 
-      if (Math.abs(diffX) < 20 && Math.abs(diffY) < 20) return;
+      if (Math.abs(diffX) < 18 && Math.abs(diffY) < 18) return;
 
       if (Math.abs(diffX) > Math.abs(diffY)) {
         setDirection(diffX > 0 ? 1 : -1, 0);
