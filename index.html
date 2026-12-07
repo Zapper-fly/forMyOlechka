@@ -5,12 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Для тебя ❤️">
-  <link rel="apple-touch-icon" href="img/icon.png">
+  <meta name="apple-mobile-web-app-title" content="от Димы ❤️">
+  <link rel="apple-touch-icon" href="img/heart.png">
   <link rel="manifest" href="manifest.json">
-  <title>Для тебя ❤️</title>
-  
-  <!-- Рукописный кириллический шрифт -->
+  <title>от Димы ❤️</title>
+
   <link rel="preconnect" href="https://googleapis.com">
   <link rel="preconnect" href="https://gstatic.com" crossorigin>
   <link href="https://googleapis.com" rel="stylesheet">
@@ -22,127 +21,130 @@
       padding: 0;
       user-select: none;
       -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    body {
-      background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
-      height: 100dvh;
-      width: 100vw;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Marck Script', cursive, sans-serif;
-      position: relative;
-    }
-
-    /* Контейнер для летящих сердечек */
-    #hearts-container {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      overflow: hidden;
-    }
-
-    .heart {
-      position: absolute;
-      bottom: -50px;
-      animation: floatUp linear forwards;
-      opacity: 0.85;
-    }
-
-    @keyframes floatUp {
-      0% {
-        transform: translateY(0) rotate(0deg) scale(0.8);
-        opacity: 0;
-      }
-      15% {
-        opacity: 0.9;
-      }
-      85% {
-        opacity: 0.9;
-      }
-      100% {
-        transform: translateY(-115vh) rotate(360deg) scale(1.2);
-        opacity: 0;
-      }
-    }
-
-    /* Основной контент по центру */
-    .content {
-      position: relative;
-      z-index: 10;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      width: 100%;
-      padding: 20px;
-    }
-
-    /* Надпись "Я люблю тебя" изначально точно по центру экрана */
-    .love-text {
-      font-size: 3.4rem;
-      color: #b81d48;
-      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.8);
-      white-space: nowrap;
-      text-align: center;
-      /* Плавное раскрытие слева направо без смещения букв */
-      clip-path: inset(0 100% 0 0);
-      -webkit-clip-path: inset(0 100% 0 0);
-      /* Изначально сдвинута вниз в центр экрана, так как ниже стоит блок под фото */
-      transform: translateY(140px);
-      transition: transform 2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    /* Очень медленное написание от руки (6.5 секунд) */
-    .love-text.writing {
-      animation: handwriting 6.5s linear forwards;
-    }
-
-    @keyframes handwriting {
-      from {
-        clip-path: inset(0 100% 0 0);
-        -webkit-clip-path: inset(0 100% 0 0);
-      }
-      to {
-        clip-path: inset(0 0% 0 0);
-        -webkit-clip-path: inset(0 0% 0 0);
-      }
-    }
-
-    /* Плавный подъем текста вверх на свое место над фото */
-    .love-text.moved-up {
-      transform: translateY(-18px);
-    }
-
-    /* Квадратный контейнер 1:1 (под 735x736) — сразу в полном размере, без зума */
-    .photo-wrapper {
-      width: 82vw;
-      max-width: 340px;
-      aspect-ratio: 735 / 736;
-      border-radius: 24px;
-      overflow: hidden;
-      box-shadow: 0 15px 35px rgba(184, 29, 72, 0.3);
-      border: 5px solid #ffffff;
-      opacity: 0;
-      transition: opacity 4s ease-in-out;
-    }
-
-    .photo-wrapper.visible {
-      opacity: 1;
-    }
-
-    .photo-wrapper img {
+    html, body {
+      margin: 0;
+      padding: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      display: block;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #ff9a9e;
+      background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+      background-attachment: fixed;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     }
 
-    /* Плашка обновления */
+    .menu-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+    }
+
+    /* Возврат снизу (из Цветочка) */
+    .menu-wrapper.from-bottom {
+      transform: translateY(100vh);
+      opacity: 0;
+      transition: none;
+    }
+
+    /* Возврат сверху (из Змейки) */
+    .menu-wrapper.from-top {
+      transform: translateY(-100vh);
+      opacity: 0;
+      transition: none;
+    }
+
+    /* Возврат слева направо (из Чатика) */
+    .menu-wrapper.from-left {
+      transform: translateX(-100vw);
+      opacity: 0;
+      transition: none;
+    }
+
+    /* Уход вниз (в Цветочек) */
+    .menu-wrapper.leaving {
+      transform: translateY(100vh);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Уход вверх (в Змейку) */
+    .menu-wrapper.leaving-up {
+      transform: translateY(-100vh);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Уход влево (в Чатик) */
+    .menu-wrapper.leaving-left {
+      transform: translateX(-100vw);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .menu-title {
+      font-family: 'Marck Script', cursive, sans-serif;
+      font-size: 2.5rem;
+      color: #b81d48;
+      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.8);
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .menu-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+      max-width: 280px;
+    }
+
+    .menu-btn {
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 2px solid #ffffff;
+      border-radius: 22px;
+      padding: 18px 24px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #b81d48;
+      box-shadow: 0 10px 25px rgba(184, 29, 72, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .menu-btn:active {
+      transform: scale(0.95);
+      background: #ffffff;
+    }
+
+    .menu-btn.menu-btn-blue {
+      background: linear-gradient(135deg, rgba(219, 234, 254, 0.92) 0%, rgba(191, 219, 254, 0.92) 100%);
+      border-color: #eff6ff;
+      color: #1d4ed8;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.18);
+    }
+
+    .menu-btn.menu-btn-blue:active {
+      background: #dbeafe;
+    }
+
     #update-banner {
       position: fixed;
       bottom: 30px;
@@ -156,7 +158,6 @@
       align-items: center;
       gap: 12px;
       z-index: 100;
-      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 14px;
       color: #333;
       transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
@@ -185,70 +186,78 @@
 </head>
 <body>
 
-  <div id="hearts-container"></div>
+  <div id="menuWrapper" class="menu-wrapper">
+    <div class="menu-title">от Димы ❤️</div>
 
-  <div class="content">
-    <div id="loveText" class="love-text">Я люблю тебя</div>
-    <div id="photoWrapper" class="photo-wrapper">
-      <img src="img/flower.jfif" alt="Наше фото">
+    <div class="menu-list">
+      <a href="pages/chat.html" class="menu-btn menu-btn-blue" data-dir="horizontal">
+        <span>Чатик</span>
+        <span>💬</span>
+      </a>
+
+      <a href="pages/flower.html" class="menu-btn">
+        <span>Цветочек</span>
+        <span>🌸</span>
+      </a>
+
+      <a href="pages/snake.html" class="menu-btn" data-dir="up">
+        <span>Змейка</span>
+        <span>🐍</span>
+      </a>
     </div>
   </div>
 
-  <!-- Кнопка обновления -->
   <div id="update-banner">
     <span>Доступен новый сюрприз ✨</span>
     <button id="update-btn">Обновить</button>
   </div>
 
   <script>
-    // 1. Генератор сердечек
-    const heartsContainer = document.getElementById('hearts-container');
-    const heartSymbols = ['❤️', '💖', '💕', '💗', '💓', '💘', '💝', '🩷', '🤍'];
+    const menuWrapper = document.getElementById('menuWrapper');
 
-    function createHeart() {
-      const heart = document.createElement('div');
-      heart.classList.add('heart');
-      heart.innerText = heartSymbols[Math.floor(Math.random() * heartSymbols.length)];
-      
-      heart.style.left = Math.random() * 100 + 'vw';
-      const size = Math.random() * 26 + 14;
-      heart.style.fontSize = size + 'px';
-      
-      const duration = Math.random() * 4 + 4;
-      heart.style.animationDuration = duration + 's';
+    function animateMenuEnter() {
+      menuWrapper.classList.remove('leaving', 'leaving-left', 'leaving-up');
+      const returnType = sessionStorage.getItem('returningToMenu');
 
-      heartsContainer.appendChild(heart);
+      if (returnType) {
+        sessionStorage.removeItem('returningToMenu');
+        let startClass = 'from-bottom';
+        if (returnType === 'from-left') startClass = 'from-left';
+        if (returnType === 'from-top') startClass = 'from-top';
 
-      setTimeout(() => {
-        heart.remove();
-      }, duration * 1000);
+        menuWrapper.classList.add(startClass);
+
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            menuWrapper.classList.remove(startClass);
+          });
+        });
+      }
     }
 
-    for (let i = 0; i < 25; i++) {
-      setTimeout(createHeart, Math.random() * 1500);
-    }
-    setInterval(createHeart, 250);
+    animateMenuEnter();
+    window.addEventListener('pageshow', animateMenuEnter);
 
-    // 2. Тайминги анимации
-    const loveText = document.getElementById('loveText');
-    const photoWrapper = document.getElementById('photoWrapper');
+    document.querySelectorAll('.menu-btn').forEach(btn => {
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const targetUrl = this.getAttribute('href');
+        const dir = this.dataset.dir;
 
-    // Через 2 секунды начинается медленное написание текста (длится 6.5 сек -> до 8.5 сек)
-    setTimeout(() => {
-      loveText.classList.add('writing');
-    }, 2000);
+        if (dir === 'horizontal') {
+          menuWrapper.classList.add('leaving-left');
+        } else if (dir === 'up') {
+          menuWrapper.classList.add('leaving-up');
+        } else {
+          menuWrapper.classList.add('leaving');
+        }
 
-    // Через 9.5 секунд текст плавно поднимается вверх
-    setTimeout(() => {
-      loveText.classList.add('moved-up');
-    }, 9500);
+        setTimeout(() => {
+          window.location.href = targetUrl;
+        }, 650);
+      });
+    });
 
-    // Через 10.5 секунд фото в полном квадратном размере начинает медленно проявляться (4 сек)
-    setTimeout(() => {
-      photoWrapper.classList.add('visible');
-    }, 10500);
-
-    // 3. Регистрация Service Worker
     let newWorker;
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js').then(reg => {

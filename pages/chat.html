@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Чатик 💬</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #ff9a9e;
+      background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+      background-attachment: fixed;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    /* Обертка чата: выезжает справа налево и уходит обратно вправо */
+    .page-wrapper {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+    }
+
+    .page-wrapper.from-right {
+      transform: translateX(100vw);
+      opacity: 0;
+      transition: none;
+    }
+
+    .page-wrapper.leaving-right {
+      transform: translateX(100vw);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .chat-header {
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: 12px;
+      padding-left: 16px;
+      padding-right: 16px;
+      background: rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      text-decoration: none;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1.5px solid #ffffff;
+      border-radius: 16px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #b81d48;
+      box-shadow: 0 4px 12px rgba(184, 29, 72, 0.12);
+    }
+
+    .back-btn:active {
+      transform: scale(0.95);
+    }
+
+    .chat-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #2563eb;
+    }
+
+    .clear-btn {
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px solid #ffffff;
+      border-radius: 14px;
+      padding: 7px 11px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+    }
+
+    .clear-btn:active {
+      transform: scale(0.95);
+    }
+
+    .messages-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .empty-hint {
+      margin: auto;
+      text-align: center;
+      color: rgba(184, 29, 72, 0.7);
+      font-size: 0.95rem;
+      background: rgba(255, 255, 255, 0.5);
+      padding: 12px 20px;
+      border-radius: 18px;
+    }
+
+    .msg {
+      max-width: 80%;
+      padding: 11px 15px;
+      border-radius: 20px;
+      font-size: 1rem;
+      line-height: 1.38;
+      word-wrap: break-word;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .msg.mine {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      border-bottom-right-radius: 6px;
+    }
+
+    .msg-time {
+      display: block;
+      font-size: 0.7rem;
+      opacity: 0.75;
+      margin-top: 4px;
+      text-align: right;
+    }
+
+    .input-bar {
+      padding: 10px 14px;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    #msgInput {
+      flex: 1;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 11px 16px;
+      font-size: 1rem;
+      color: #1e293b;
+      outline: none;
+      font-family: inherit;
+    }
+
+    #msgInput:focus {
+      border-color: #3b82f6;
+    }
+
+    #sendBtn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      flex-shrink: 0;
+    }
+
+    #sendBtn:active {
+      transform: scale(0.92);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="pageWrapper" class="page-wrapper from-right">
+    <div class="chat-header">
+      <a id="backBtn" href="../index.html" class="back-btn">← Меню</a>
+      <div class="chat-title">Чатик 💙</div>
+      <button id="clearBtn" class="clear-btn">Очистить</button>
+    </div>
+
+    <div id="messagesArea" class="messages-area"></div>
+
+    <form id="chatForm" class="input-bar">
+      <input id="msgInput" type="text" placeholder="Написать сообщение..." autocomplete="off">
+      <button id="sendBtn" type="submit">➤</button>
+    </form>
+  </div>
+
+  <script>
+    const pageWrapper = document.getElementById('pageWrapper');
+    const backBtn = document.getElementById('backBtn');
+    const messagesArea = document.getElementById('messagesArea');
+    const chatForm = document.getElementById('chatForm');
+    const msgInput = document.getElementById('msgInput');
+    const clearBtn = document.getElementById('clearBtn');
+
+    const STORAGE_KEY = 'dima_love_chat_messages';
+
+    // Плавный выезд чата справа налево при открытии
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        pageWrapper.classList.remove('from-right');
+      });
+    });
+
+    // Плавный уход чата вправо при нажатии «Меню»
+    backBtn.addEventListener('click', function(e) {
+      e.preventDefault();
+      sessionStorage.setItem('returningToMenu', 'from-left');
+      pageWrapper.classList.add('leaving-right');
+      setTimeout(() => {
+        window.location.href = this.getAttribute('href');
+      }, 650);
+    });
+
+    function loadMessages() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    }
+
+    function saveMessages(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function renderMessages() {
+      const messages = loadMessages();
+      messagesArea.innerHTML = '';
+
+      if (messages.length === 0) {
+        const hint = document.createElement('div');
+        hint.className = 'empty-hint';
+        hint.innerText = 'Напиши что-нибудь приятное 💙';
+        messagesArea.appendChild(hint);
+        return;
+      }
+
+      messages.forEach(item => {
+        const bubble = document.createElement('div');
+        bubble.className = 'msg mine';
+
+        const textSpan = document.createElement('span');
+        textSpan.innerText = item.text;
+
+        const timeSpan = document.createElement('span');
+        timeSpan.className = 'msg-time';
+        timeSpan.innerText = item.time;
+
+        bubble.appendChild(textSpan);
+        bubble.appendChild(timeSpan);
+        messagesArea.appendChild(bubble);
+      });
+
+      messagesArea.scrollTop = messagesArea.scrollHeight;
+    }
+
+    chatForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+
+      const now = new Date();
+      const hours = String(now.getHours()).padStart(2, '0');
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+
+      const messages = loadMessages();
+      messages.push({
+        text: text,
+        time: `${hours}:${minutes}`
+      });
+
+      saveMessages(messages);
+      msgInput.value = '';
+      renderMessages();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      localStorage.removeItem(STORAGE_KEY);
+      renderMessages();
+    });
+
+    renderMessages();
+  </script>
+</body>
+</html>
