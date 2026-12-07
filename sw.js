@@ -1,4 +1,4 @@
-const CACHE_NAME = 'love-app-v1.000001122';
+const CACHE_NAME = 'love-app-v2';
 
 const ASSETS_TO_CACHE = [
   './',
